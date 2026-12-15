@@ -1,0 +1,26 @@
+name: Tasas de cambio
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  tasas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save tweetnacl@1.0.3
+      - run: node .github/scripts/rates.js
+        env:
+          ELTOQUE_TOKEN: ${{ secrets.ELTOQUE_TOKEN }}
+          RATE_SK: ${{ secrets.RATE_SK }}
+      - name: Publicar
+        run: |
+          git config user.name "tasas-bot"
+          git config user.email "tasas-bot@users.noreply.github.com"
+          git add tasas.json
+          git diff --cached --quiet || (git commit -m "Tasas del día" && git push)
